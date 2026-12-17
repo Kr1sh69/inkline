@@ -1,0 +1,19 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inkline • Marker assembly lab</title><link rel="stylesheet" href="style.css">
+<style>
+.hero{display:grid;grid-template-columns:1fr 1.15fr;align-items:center;gap:5%;padding:65px 0 48px}h1{font-size:clamp(40px,5.3vw,74px);line-height:1;letter-spacing:-.055em;margin:16px 0 20px}
+p{font-size:17px;color:#516078;line-height:1.55;max-width:670px}img{width:100%;display:block;border-radius:12px;border:1px solid #dfe4eb}
+.cta{display:inline-block;background:#225bee;color:white;padding:15px 20px;border-radius:8px;font-weight:bold;margin:10px 0}
+#evidence{border-top:1px solid #d2dae4;padding:30px 0 45px}h2{font-size:28px}#evidence img{max-width:900px}
+@media(max-width:750px){.hero{grid-template-columns:1fr;gap:18px;padding:35px 0}nav a:first-child{display:block}}
+</style>
+<header><div class="wrap"><b><i></i>Inkline</b><nav><a href="#evidence">Results</a><a href="source.zip" download>Source ↓</a></nav></div></header>
+<main class="wrap"><div class="hero"><div><small>APPLIED MECHATRONICS / ADVANCED PROGRAMMING</small>
+<h1>Marker<br>assembly lab</h1>
+<p>Follow a marker from an empty barrel to a fitted cap. Inject a defect to see which measurement fails, or jam the feeder to test the reset sequence.</p>
+<a class="cta" href="demo.html">Run browser demo &nbsp; →</a>
+<p style="font-size:14px">The demo runs in your browser. Download the source to run the Python line with InfluxDB and Grafana.</p></div>
+<a href="demo.html"><img src="operator.png" alt="Live Python operator panel with station readings and inspection results"></a></div>
+<div id="evidence"><h2>Production monitoring</h2>
+<p>The local Python process writes a sample after each tick. Grafana reads the stored measurements to show completed counts, machine state, temperature and station activity.</p>
+<img src="dashboard.png" alt="Grafana dashboard captured during a local integration test"></div></main></html>
