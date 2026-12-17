@@ -1,0 +1,16 @@
+name: Verify assembly line
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m unittest discover -s tests -v
+      - run: docker compose config -q
+      - run: docker compose up --build -d
+      - name: Check HMI and database through Grafana
+        run: python3 tests/integration.py
+      - if: always()
+        run: docker compose down
