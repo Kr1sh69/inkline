@@ -37,7 +37,7 @@ The last command requires a fresh running stack and changes its state. It inject
 
 ## Private GitHub setup
 
-Only the original project ZIP includes Git history. With Git and GitHub CLI installed, run Private-GitHub.cmd once from that extracted copy. Authenticate in your browser with the intended account. It checks the account and creates a new private repository. It will not replace an existing remote. If the repository already exists, inspect its contents before connecting it. Never commit your report, credentials or student ID. The website is separate from GitHub Pages. No public deployment workflow is enabled.
+Only the full project ZIP includes Git history. The website download contains a complete working source snapshot without Git history. With Git and GitHub CLI installed, run Private-GitHub.cmd once from that extracted copy. Authenticate in your browser with the intended account. It checks the account and creates a new private repository. It will not replace an existing remote. If the repository already exists, inspect its contents before connecting it. Never commit your report, credentials or student ID. GitHub Pages can serve the docs/ folder of the main branch. Only source and demo assets belong in the repository. GitHub Pages runs the browser demo; run the local stack for Python, InfluxDB and Grafana.
 
 ## Architecture and limits
 

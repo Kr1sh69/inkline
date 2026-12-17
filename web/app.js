@@ -16,13 +16,15 @@ function render(s){
  el('start').disabled=run||!!s.fault;el('stop').disabled=el('jam').disabled=!run;el('reject').disabled=!run||s.force;
  el('log').innerHTML=s.history.map(x=>'<div class="entry"><strong>#'+String(x.id).padStart(4,'0')+'</strong><time>'+x.time+'</time><span class="result '+(x.reason?'fail">Rejected':'pass">Accepted')+'</span><span>'+(x.reason||x.values.map((v,i)=>v+' '+s.stations[i][2]).join(' · '))+'</span></div>').join('')||'<div class="pad">No completed markers yet. Start the line to inspect the first unit.</div>';
 }
-let queue=Promise.resolve();
+let queue=Promise.resolve(), polling=false;
 function update(action){
  if(demo)return render(simulate(action));
+ if(!action&&polling)return;
+ if(!action)polling=true;
  queue=queue.then(async()=>{
  const r=await fetch('/api/'+(action||'state'),action?{method:'POST',headers:{'X-Inkline':'control'}}:{});
  render(await r.json())
- }).catch(()=>{el('mode').textContent='Disconnected';el('message').textContent='Python server unavailable. Reconnecting…'});
+ }).catch(()=>{el('mode').textContent='Disconnected';el('message').textContent='Python server unavailable. Reconnecting…'}).finally(()=>{if(!action)polling=false});
 }
 document.querySelectorAll('button').forEach(b=>b.onclick=()=>update(b.id));
 update();setInterval(()=>update(),demo?1000:500);

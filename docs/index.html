@@ -7,13 +7,13 @@ p{font-size:17px;color:#516078;line-height:1.55;max-width:670px}img{width:100%;d
 #evidence{border-top:1px solid #d2dae4;padding:30px 0 45px}h2{font-size:28px}#evidence img{max-width:900px}
 @media(max-width:750px){.hero{grid-template-columns:1fr;gap:18px;padding:35px 0}nav a:first-child{display:block}}
 </style>
-<header><div class="wrap"><b><i></i>Inkline</b><nav><a href="#evidence">Results</a><a href="source.zip" download>Source ↓</a></nav></div></header>
+<header><div class="wrap"><b><i></i>Inkline</b><nav><a href="#evidence">Results</a><a href="source.zip" download>Download project ↓</a></nav></div></header>
 <main class="wrap"><div class="hero"><div><small>APPLIED MECHATRONICS / ADVANCED PROGRAMMING</small>
 <h1>Marker<br>assembly lab</h1>
 <p>Follow a marker from an empty barrel to a fitted cap. Inject a defect to see which measurement fails, or jam the feeder to test the reset sequence.</p>
 <a class="cta" href="demo.html">Run browser demo &nbsp; →</a>
 <p style="font-size:14px">The demo runs in your browser. Download the source to run the Python line with InfluxDB and Grafana.</p></div>
-<a href="demo.html"><img src="operator.png" alt="Live Python operator panel with station readings and inspection results"></a></div>
+<a href="demo.html"><img src="operator.png" alt="Recorded Python operator panel with station readings and inspection results"></a></div>
 <div id="evidence"><h2>Production monitoring</h2>
-<p>The local Python process writes a sample after each tick. Grafana reads the stored measurements to show completed counts, machine state, temperature and station activity.</p>
+<p>The local Python process writes a sample after each tick. Grafana reads the stored measurements to show completed counts, machine state, temperature and station activity. The images document the local stack during a real test.</p>
 <img src="dashboard.png" alt="Grafana dashboard captured during a local integration test"></div></main></html>
