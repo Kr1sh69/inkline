@@ -1,0 +1,29 @@
+services:
+  influx:
+    image: influxdb:1.8.10
+    environment:
+      INFLUXDB_REPORTING_DISABLED: "true"
+    volumes:
+      - metrics:/var/lib/influxdb
+  hmi:
+    build: .
+    environment:
+      INFLUX_URL: http://influx:8086
+    depends_on: [influx]
+    ports: ["127.0.0.1:8000:8000"]
+  grafana:
+    image: grafana/grafana:11.6.0
+    environment:
+      INFLUX_URL: http://influx:8086
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_SECURITY_DISABLE_INITIAL_ADMIN_CREATION: "true"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/grafana/provisioning/dashboards/line.json
+    depends_on: [influx]
+    ports: ["127.0.0.1:3000:3000"]
+    volumes:
+      - ./monitoring:/etc/grafana/provisioning:ro
+volumes:
+  metrics:

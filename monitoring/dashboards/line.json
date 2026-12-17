@@ -1,0 +1,218 @@
+{
+  "title": "Inkline | Production overview",
+  "uid": "inkline",
+  "schemaVersion": 39,
+  "refresh": "5s",
+  "time": {
+    "from": "now-5m",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Accepted markers",
+      "type": "stat",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "inkdb"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "green"
+          },
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 8,
+        "h": 6
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "inkdb"
+          },
+          "rawQuery": true,
+          "alias": "Accepted markers",
+          "query": "SELECT \"accepted\" FROM \"line\" WHERE $timeFilter"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Rejected markers",
+      "type": "stat",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "inkdb"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "orange"
+          },
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 0,
+        "w": 8,
+        "h": 6
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "inkdb"
+          },
+          "rawQuery": true,
+          "alias": "Rejected markers",
+          "query": "SELECT \"rejected\" FROM \"line\" WHERE $timeFilter"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Machine state",
+      "type": "stat",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "inkdb"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "decimals": 0,
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "Stopped"
+                },
+                "1": {
+                  "text": "Running"
+                },
+                "2": {
+                  "text": "Fault"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 0,
+        "w": 8,
+        "h": 6
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "inkdb"
+          },
+          "rawQuery": true,
+          "alias": "Machine state",
+          "query": "SELECT \"state\" FROM \"line\" WHERE $timeFilter"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Drive temperature \u00b7 \u00b0C",
+      "type": "timeseries",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "inkdb"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 6,
+        "w": 12,
+        "h": 12
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "inkdb"
+          },
+          "rawQuery": true,
+          "alias": "Drive temperature \u00b7 \u00b0C",
+          "query": "SELECT \"temperature\" FROM \"line\" WHERE $timeFilter"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Next station \u00b7 1 to 4",
+      "type": "timeseries",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "inkdb"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "purple"
+          },
+          "decimals": 0,
+          "min": 0,
+          "max": 5,
+          "custom": {
+            "lineInterpolation": "stepAfter"
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 6,
+        "w": 12,
+        "h": 12
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "inkdb"
+          },
+          "rawQuery": true,
+          "alias": "Next station \u00b7 1 to 4",
+          "query": "SELECT \"stage\" FROM \"line\" WHERE $timeFilter"
+        }
+      ]
+    }
+  ]
+}
