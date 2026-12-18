@@ -19,7 +19,7 @@ def write_sample(s):
     global status
     try:
         if status != "Connected":
-            with urlopen(URL+"/query", b"q=CREATE+DATABASE+inkline", timeout=1) as r:
+            with urlopen(URL+"/query", b"q=CREATE+DATABASE+discline", timeout=1) as r:
                 if "error" in json.load(r)["results"][0]:
                     raise OSError("Database initialization failed")
         state = ["Stopped", "Running", "Fault"].index(s["mode"])
@@ -29,7 +29,8 @@ def write_sample(s):
         if s["history"]:
             last = s["history"][0]
             data += f',last_id={last["id"]}i,last_reason="{last["reason"]}"'
-        with urlopen(Request(URL+"/write?db=inkline", data.encode()), timeout=1):
+            data += "," + ",".join(f"{key}={value}" for key,value in zip(("blank_mass","diameter","thickness","runout"),last["values"]))
+        with urlopen(Request(URL+"/write?db=discline", data.encode()), timeout=1):
             status = "Connected"
     except (OSError, ValueError, KeyError, IndexError):
         status = "Offline"
@@ -66,7 +67,7 @@ class Handler(SimpleHTTPRequestHandler):
             super().do_GET()
 
     def do_POST(self):
-        if self.headers.get("X-Inkline") != "control" or not self.path.startswith("/api/"):
+        if self.headers.get("X-DiscLine") != "control" or not self.path.startswith("/api/"):
             return self.send_error(403)
         with lock:
             try:

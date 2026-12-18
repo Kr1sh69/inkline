@@ -1,6 +1,6 @@
 apiVersion: 1
 providers:
-  - name: Inkline
+  - name: DiscLine
     type: file
     options:
       path: /etc/grafana/provisioning/dashboards

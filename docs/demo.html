@@ -1,14 +1,14 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Inkline • Marker assembly</title>
+<title>DiscLine • Brake disc manufacturing</title>
 <link rel="stylesheet" href="style.css">
-<header><div class="wrap"><b><i></i>Inkline</b><nav><a href="#line">Line monitor</a><a href="#quality">Inspection log</a><a id="link" href="http://localhost:3000/" target="_blank" rel="noopener">Grafana ↗</a></nav></div></header>
+<header><div class="wrap"><b><i></i>DiscLine</b><nav><a href="#line">Line monitor</a><a href="#quality">Inspection log</a><a id="link" href="http://localhost:3000/" target="_blank" rel="noopener">Grafana ↗</a></nav></div></header>
 <main class="wrap" id="line">
-<div class="row"><div><small id="source">PYTHON / LINE 01</small><h1>Marker assembly</h1></div><div class="chip" role="status" id="mode">Connecting</div></div>
+<div class="row"><div><small id="source">PYTHON / LINE 01</small><h1>Brake disc manufacturing</h1></div><div class="chip" role="status" id="mode">Connecting</div></div>
 <div class="metrics" id="metrics"></div>
 <section><div class="row pad"><h2>Production line</h2><span id="part"></span></div>
 <div id="stations"></div>
-<div class="row pad" id="controls"><div><button id="start">▶ &nbsp; Start</button><button id="stop">■ &nbsp; Stop</button><button id="reset">↺ &nbsp; Reset</button></div><div><button id="reject">Inject defect</button><button id="jam">Simulate jam</button></div></div>
+<div class="row pad" id="controls"><div><button id="start">▶ &nbsp; Start</button><button id="stop">■ &nbsp; Stop</button><button id="reset">↺ &nbsp; Reset</button></div><div><button id="reject">Inject defect</button><button id="jam">Transfer jam</button></div></div>
 <div id="message" aria-live="polite"></div></section>
 <section id="quality"><div class="row pad"><h2>Inspection log</h2><small>LAST 10 · UTC</small></div><div id="log"></div></section>
-<footer class="row"><span id="db">Waiting for telemetry</span><span>Simulation only · Reset discards the unfinished marker and keeps totals.</span></footer>
+<footer class="row"><span id="db">Waiting for telemetry</span><span>Illustrative limits · Simulation only · Reset discards the unfinished disc and keeps totals.</span></footer>
 </main><script src="mode.js"></script><script src="app.js"></script></html>

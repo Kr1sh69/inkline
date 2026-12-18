@@ -1,12 +1,12 @@
-"""One marker on a serial four-station line. All units and limits are simulated."""
+"""One brake disc on a serial four-station manufacturing line. All units and limits are simulated."""
 import random
 from datetime import datetime, timezone
 
 STATIONS = [
-    ("Barrel", "Bore", "mm", 9.8, 10.2),
-    ("Reservoir", "Fill", "mL", 3.8, 4.2),
-    ("Felt tip", "Depth", "mm", 5.7, 6.3),
-    ("Cap", "Force", "N", 8, 12),
+    ("Casting", "Blank mass", "kg", 6.8, 7.2),
+    ("CNC turning", "Outer diameter", "mm", 299.8, 300.2),
+    ("Face grinding", "Thickness", "mm", 24.9, 25.1),
+    ("Final inspection", "Axial runout", "mm", 0.02, 0.08),
 ]
 
 
@@ -39,7 +39,7 @@ class Line:
         elif action == "stop":
             self.mode = "Stopped"
         elif action == "jam" and self.mode == "Running":
-            self.mode, self.fault = "Fault", "Feeder jam. Reset to clear the station."
+            self.mode, self.fault = "Fault", "Workpiece transfer jam. Reset to clear the station."
         elif action == "reject" and self.mode == "Running":
             self.force = True
         else:
@@ -55,7 +55,7 @@ class Line:
         if self.force or self.rng.random() < .04:
             value = high + (high-low)*.25
         self.force = False
-        self.values.append(round(value, 2))
+        self.values.append(round(value, 3))
         self.stage += 1
         if self.stage == len(STATIONS):
             reasons = [inspect_part(i, v) for i, v in enumerate(self.values)]

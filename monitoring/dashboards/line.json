@@ -1,6 +1,6 @@
 {
-  "title": "Inkline | Production overview",
-  "uid": "inkline",
+  "title": "DiscLine | Brake disc production",
+  "uid": "discline",
   "schemaVersion": 39,
   "refresh": "5s",
   "time": {
@@ -10,11 +10,11 @@
   "panels": [
     {
       "id": 1,
-      "title": "Accepted markers",
+      "title": "Accepted discs",
       "type": "stat",
       "datasource": {
         "type": "influxdb",
-        "uid": "inkdb"
+        "uid": "discdb"
       },
       "fieldConfig": {
         "defaults": {
@@ -37,21 +37,21 @@
           "refId": "A",
           "datasource": {
             "type": "influxdb",
-            "uid": "inkdb"
+            "uid": "discdb"
           },
           "rawQuery": true,
-          "alias": "Accepted markers",
+          "alias": "Accepted discs",
           "query": "SELECT \"accepted\" FROM \"line\" WHERE $timeFilter"
         }
       ]
     },
     {
       "id": 2,
-      "title": "Rejected markers",
+      "title": "Rejected discs",
       "type": "stat",
       "datasource": {
         "type": "influxdb",
-        "uid": "inkdb"
+        "uid": "discdb"
       },
       "fieldConfig": {
         "defaults": {
@@ -74,10 +74,10 @@
           "refId": "A",
           "datasource": {
             "type": "influxdb",
-            "uid": "inkdb"
+            "uid": "discdb"
           },
           "rawQuery": true,
-          "alias": "Rejected markers",
+          "alias": "Rejected discs",
           "query": "SELECT \"rejected\" FROM \"line\" WHERE $timeFilter"
         }
       ]
@@ -88,7 +88,7 @@
       "type": "stat",
       "datasource": {
         "type": "influxdb",
-        "uid": "inkdb"
+        "uid": "discdb"
       },
       "fieldConfig": {
         "defaults": {
@@ -127,7 +127,7 @@
           "refId": "A",
           "datasource": {
             "type": "influxdb",
-            "uid": "inkdb"
+            "uid": "discdb"
           },
           "rawQuery": true,
           "alias": "Machine state",
@@ -137,11 +137,11 @@
     },
     {
       "id": 4,
-      "title": "Drive temperature \u00b7 \u00b0C",
+      "title": "Spindle temperature \u00b7 \u00b0C",
       "type": "timeseries",
       "datasource": {
         "type": "influxdb",
-        "uid": "inkdb"
+        "uid": "discdb"
       },
       "fieldConfig": {
         "defaults": {
@@ -164,10 +164,10 @@
           "refId": "A",
           "datasource": {
             "type": "influxdb",
-            "uid": "inkdb"
+            "uid": "discdb"
           },
           "rawQuery": true,
-          "alias": "Drive temperature \u00b7 \u00b0C",
+          "alias": "Spindle temperature \u00b7 \u00b0C",
           "query": "SELECT \"temperature\" FROM \"line\" WHERE $timeFilter"
         }
       ]
@@ -178,7 +178,7 @@
       "type": "timeseries",
       "datasource": {
         "type": "influxdb",
-        "uid": "inkdb"
+        "uid": "discdb"
       },
       "fieldConfig": {
         "defaults": {
@@ -206,11 +206,159 @@
           "refId": "A",
           "datasource": {
             "type": "influxdb",
-            "uid": "inkdb"
+            "uid": "discdb"
           },
           "rawQuery": true,
           "alias": "Next station \u00b7 1 to 4",
           "query": "SELECT \"stage\" FROM \"line\" WHERE $timeFilter"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Blank mass \u00b7 kg",
+      "type": "timeseries",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "discdb"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "decimals": 3
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 18,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "discdb"
+          },
+          "rawQuery": true,
+          "alias": "Blank mass \u00b7 kg",
+          "query": "SELECT \"blank_mass\" FROM \"line\" WHERE $timeFilter"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "title": "Outer diameter \u00b7 mm",
+      "type": "timeseries",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "discdb"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "decimals": 3
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 18,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "discdb"
+          },
+          "rawQuery": true,
+          "alias": "Outer diameter \u00b7 mm",
+          "query": "SELECT \"diameter\" FROM \"line\" WHERE $timeFilter"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "title": "Ground thickness \u00b7 mm",
+      "type": "timeseries",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "discdb"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "decimals": 3
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 26,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "discdb"
+          },
+          "rawQuery": true,
+          "alias": "Ground thickness \u00b7 mm",
+          "query": "SELECT \"thickness\" FROM \"line\" WHERE $timeFilter"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "title": "Axial runout \u00b7 mm",
+      "type": "timeseries",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "discdb"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "decimals": 3
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 26,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "discdb"
+          },
+          "rawQuery": true,
+          "alias": "Axial runout \u00b7 mm",
+          "query": "SELECT \"runout\" FROM \"line\" WHERE $timeFilter"
         }
       ]
     }
