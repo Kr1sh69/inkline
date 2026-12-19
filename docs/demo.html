@@ -1,14 +1,33 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DiscLine • Brake disc manufacturing</title>
-<link rel="stylesheet" href="style.css">
-<header><div class="wrap"><b><i></i>DiscLine</b><nav><a href="#line">Line monitor</a><a href="#quality">Inspection log</a><a id="link" href="http://localhost:3000/" target="_blank" rel="noopener">Grafana ↗</a></nav></div></header>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DiscLine · Brake disc manufacturing</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><div class="wrap"><a class="brand" href="#line"><i></i>DiscLine</a>
+<nav><a href="#quality">Inspection log</a><a href="http://localhost:3000" id="link" target="_blank" rel="noopener">Grafana</a></nav></div></header>
 <main class="wrap" id="line">
-<div class="row"><div><small id="source">PYTHON / LINE 01</small><h1>Brake disc manufacturing</h1></div><div class="chip" role="status" id="mode">Connecting</div></div>
-<div class="metrics" id="metrics"></div>
-<section><div class="row pad"><h2>Production line</h2><span id="part"></span></div>
+<div class="row heading"><div><small id="source">PYTHON HMI / LINE A</small>
+<h1>Brake disc production</h1></div><div class="status"><span id="e10"></span><strong id="mode" role="status">Connecting</strong></div></div>
+<section class="box">
+<div class="row pad toolbar"><div class="row"><label for="target" id="order">Order</label>
+<select id="target" aria-label="Accepted discs per order"><option value="5">5 good discs</option><option value="10">10 good discs</option><option value="25">25 good discs</option></select>
+<button id="new" hidden>New order</button>
+<button id="start" disabled>Start</button><button id="stop" disabled>Stop</button><button id="reset" disabled>Reset</button></div>
+<div class="row"><button id="reject" disabled>Inject defect</button><button id="jam" disabled>Transfer jam</button></div></div>
+<div id="message" aria-live="polite"></div>
+<div id="metrics"></div>
 <div id="stations"></div>
-<div class="row pad" id="controls"><div><button id="start">▶ &nbsp; Start</button><button id="stop">■ &nbsp; Stop</button><button id="reset">↺ &nbsp; Reset</button></div><div><button id="reject">Inject defect</button><button id="jam">Transfer jam</button></div></div>
-<div id="message" aria-live="polite"></div></section>
-<section id="quality"><div class="row pad"><h2>Inspection log</h2><small>LAST 10 · UTC</small></div><div id="log"></div></section>
-<footer class="row"><span id="db">Waiting for telemetry</span><span>Illustrative limits · Simulation only · Reset discards the unfinished disc and keeps totals.</span></footer>
-</main><script src="mode.js"></script><script src="app.js"></script></html>
+<div id="buffer" class="row pad"></div>
+</section>
+<section class="box row kpis pad" id="kpis" aria-label="Order performance"></section>
+<section class="box" id="quality">
+<div class="row pad logtop"><h2>Inspection log</h2><div class="row"><label class="sr" for="filter">Inspection filter</label>
+<select id="filter"><option value="">All results</option><option>Accepted</option><option>Rejected</option></select>
+<button id="download" disabled>Export JSON</button></div></div><div id="log"></div>
+</section>
+<footer class="row"><span id="db">Waiting for samples</span><span>Simulation only. Reset removes work in progress and retains finished counts.</span></footer>
+</main><script src="mode.js"></script><script src="app.js"></script>
+</body></html>

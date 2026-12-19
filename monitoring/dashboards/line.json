@@ -10,11 +10,63 @@
   "panels": [
     {
       "id": 1,
-      "title": "Accepted discs",
+      "title": "Discs inspected",
       "type": "stat",
       "datasource": {
         "type": "influxdb",
         "uid": "discdb"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 6,
+        "h": 5
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "decimals": 0,
+          "displayName": "Discs inspected"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false,
+          "fields": ""
+        },
+        "textMode": "value"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "discdb"
+          },
+          "query": "from(bucket: \"factory\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"machine\" and r.line == \"A\" and r._field == \"parts_total\")\n  |> keep(columns: [\"_time\", \"_value\"])"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Accepted",
+      "type": "stat",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "discdb"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 0,
+        "w": 6,
+        "h": 5
       },
       "fieldConfig": {
         "defaults": {
@@ -22,15 +74,20 @@
             "mode": "fixed",
             "fixedColor": "green"
           },
-          "decimals": 0
+          "decimals": 0,
+          "displayName": "Accepted"
         },
         "overrides": []
       },
-      "gridPos": {
-        "x": 0,
-        "y": 0,
-        "w": 8,
-        "h": 6
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false,
+          "fields": ""
+        },
+        "textMode": "value"
       },
       "targets": [
         {
@@ -39,19 +96,23 @@
             "type": "influxdb",
             "uid": "discdb"
           },
-          "rawQuery": true,
-          "alias": "Accepted discs",
-          "query": "SELECT \"accepted\" FROM \"line\" WHERE $timeFilter"
+          "query": "from(bucket: \"factory\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"machine\" and r.line == \"A\" and r._field == \"accepted\")\n  |> keep(columns: [\"_time\", \"_value\"])"
         }
       ]
     },
     {
-      "id": 2,
-      "title": "Rejected discs",
+      "id": 3,
+      "title": "Rejected",
       "type": "stat",
       "datasource": {
         "type": "influxdb",
         "uid": "discdb"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 6,
+        "h": 5
       },
       "fieldConfig": {
         "defaults": {
@@ -59,68 +120,20 @@
             "mode": "fixed",
             "fixedColor": "orange"
           },
-          "decimals": 0
-        },
-        "overrides": []
-      },
-      "gridPos": {
-        "x": 8,
-        "y": 0,
-        "w": 8,
-        "h": 6
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "influxdb",
-            "uid": "discdb"
-          },
-          "rawQuery": true,
-          "alias": "Rejected discs",
-          "query": "SELECT \"rejected\" FROM \"line\" WHERE $timeFilter"
-        }
-      ]
-    },
-    {
-      "id": 3,
-      "title": "Machine state",
-      "type": "stat",
-      "datasource": {
-        "type": "influxdb",
-        "uid": "discdb"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "blue"
-          },
           "decimals": 0,
-          "mappings": [
-            {
-              "type": "value",
-              "options": {
-                "0": {
-                  "text": "Stopped"
-                },
-                "1": {
-                  "text": "Running"
-                },
-                "2": {
-                  "text": "Fault"
-                }
-              }
-            }
-          ]
+          "displayName": "Rejected"
         },
         "overrides": []
       },
-      "gridPos": {
-        "x": 16,
-        "y": 0,
-        "w": 8,
-        "h": 6
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false,
+          "fields": ""
+        },
+        "textMode": "value"
       },
       "targets": [
         {
@@ -129,56 +142,23 @@
             "type": "influxdb",
             "uid": "discdb"
           },
-          "rawQuery": true,
-          "alias": "Machine state",
-          "query": "SELECT \"state\" FROM \"line\" WHERE $timeFilter"
+          "query": "from(bucket: \"factory\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"machine\" and r.line == \"A\" and r._field == \"rejected\")\n  |> keep(columns: [\"_time\", \"_value\"])"
         }
       ]
     },
     {
       "id": 4,
-      "title": "Spindle temperature \u00b7 \u00b0C",
-      "type": "timeseries",
+      "title": "Order OEE",
+      "type": "stat",
       "datasource": {
         "type": "influxdb",
         "uid": "discdb"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "blue"
-          },
-          "decimals": 1
-        },
-        "overrides": []
       },
       "gridPos": {
-        "x": 0,
-        "y": 6,
-        "w": 12,
-        "h": 12
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "influxdb",
-            "uid": "discdb"
-          },
-          "rawQuery": true,
-          "alias": "Spindle temperature \u00b7 \u00b0C",
-          "query": "SELECT \"temperature\" FROM \"line\" WHERE $timeFilter"
-        }
-      ]
-    },
-    {
-      "id": 5,
-      "title": "Next station \u00b7 1 to 4",
-      "type": "timeseries",
-      "datasource": {
-        "type": "influxdb",
-        "uid": "discdb"
+        "x": 18,
+        "y": 0,
+        "w": 6,
+        "h": 5
       },
       "fieldConfig": {
         "defaults": {
@@ -186,20 +166,23 @@
             "mode": "fixed",
             "fixedColor": "purple"
           },
-          "decimals": 0,
+          "decimals": 1,
+          "displayName": "Order OEE",
+          "unit": "percent",
           "min": 0,
-          "max": 5,
-          "custom": {
-            "lineInterpolation": "stepAfter"
-          }
+          "max": 100
         },
         "overrides": []
       },
-      "gridPos": {
-        "x": 12,
-        "y": 6,
-        "w": 12,
-        "h": 12
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false,
+          "fields": ""
+        },
+        "textMode": "value"
       },
       "targets": [
         {
@@ -208,35 +191,110 @@
             "type": "influxdb",
             "uid": "discdb"
           },
-          "rawQuery": true,
-          "alias": "Next station \u00b7 1 to 4",
-          "query": "SELECT \"stage\" FROM \"line\" WHERE $timeFilter"
+          "query": "from(bucket: \"factory\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"machine\" and r.line == \"A\" and r._field == \"oee\")\n  |> keep(columns: [\"_time\", \"_value\"])"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Machine state · E10 categories",
+      "type": "state-timeline",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "discdb"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 5,
+        "w": 24,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "decimals": 0,
+          "displayName": "Line A",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "Standby": {
+                  "text": "Standby",
+                  "color": "blue",
+                  "index": 0
+                },
+                "Productive": {
+                  "text": "Productive",
+                  "color": "green",
+                  "index": 1
+                },
+                "Unscheduled Downtime": {
+                  "text": "Unscheduled Downtime",
+                  "color": "red",
+                  "index": 2
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "mergeValues": true,
+        "showValue": "auto",
+        "legend": {
+          "showLegend": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "discdb"
+          },
+          "query": "from(bucket: \"factory\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"machine\" and r.line == \"A\" and r._field == \"state\")\n  |> keep(columns: [\"_time\", \"_value\"])"
         }
       ]
     },
     {
       "id": 6,
-      "title": "Blank mass \u00b7 kg",
+      "title": "Spindle · °C",
       "type": "timeseries",
       "datasource": {
         "type": "influxdb",
         "uid": "discdb"
       },
+      "gridPos": {
+        "x": 0,
+        "y": 9,
+        "w": 8,
+        "h": 7
+      },
       "fieldConfig": {
         "defaults": {
           "color": {
             "mode": "fixed",
-            "fixedColor": "blue"
+            "fixedColor": "orange"
           },
-          "decimals": 3
+          "decimals": 1,
+          "displayName": "Spindle · °C",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "showPoints": "never",
+            "pointSize": 4
+          }
         },
         "overrides": []
       },
-      "gridPos": {
-        "x": 0,
-        "y": 18,
-        "w": 12,
-        "h": 8
+      "options": {
+        "legend": {
+          "showLegend": false
+        }
       },
       "targets": [
         {
@@ -245,19 +303,23 @@
             "type": "influxdb",
             "uid": "discdb"
           },
-          "rawQuery": true,
-          "alias": "Blank mass \u00b7 kg",
-          "query": "SELECT \"blank_mass\" FROM \"line\" WHERE $timeFilter"
+          "query": "from(bucket: \"factory\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"machine\" and r.line == \"A\" and r._field == \"temperature\")\n  |> keep(columns: [\"_time\", \"_value\"])"
         }
       ]
     },
     {
       "id": 7,
-      "title": "Outer diameter \u00b7 mm",
+      "title": "CNC queue · 2 places",
       "type": "timeseries",
       "datasource": {
         "type": "influxdb",
         "uid": "discdb"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 9,
+        "w": 8,
+        "h": 7
       },
       "fieldConfig": {
         "defaults": {
@@ -265,15 +327,24 @@
             "mode": "fixed",
             "fixedColor": "blue"
           },
-          "decimals": 3
+          "decimals": 0,
+          "displayName": "CNC queue · 2 places",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "showPoints": "never",
+            "pointSize": 4,
+            "lineInterpolation": "stepAfter"
+          },
+          "min": 0,
+          "max": 2
         },
         "overrides": []
       },
-      "gridPos": {
-        "x": 12,
-        "y": 18,
-        "w": 12,
-        "h": 8
+      "options": {
+        "legend": {
+          "showLegend": false
+        }
       },
       "targets": [
         {
@@ -282,35 +353,48 @@
             "type": "influxdb",
             "uid": "discdb"
           },
-          "rawQuery": true,
-          "alias": "Outer diameter \u00b7 mm",
-          "query": "SELECT \"diameter\" FROM \"line\" WHERE $timeFilter"
+          "query": "from(bucket: \"factory\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"machine\" and r.line == \"A\" and r._field == \"queue\")\n  |> keep(columns: [\"_time\", \"_value\"])"
         }
       ]
     },
     {
       "id": 8,
-      "title": "Ground thickness \u00b7 mm",
+      "title": "First-pass yield",
       "type": "timeseries",
       "datasource": {
         "type": "influxdb",
         "uid": "discdb"
       },
+      "gridPos": {
+        "x": 16,
+        "y": 9,
+        "w": 8,
+        "h": 7
+      },
       "fieldConfig": {
         "defaults": {
           "color": {
             "mode": "fixed",
-            "fixedColor": "blue"
+            "fixedColor": "green"
           },
-          "decimals": 3
+          "decimals": 1,
+          "displayName": "First-pass yield",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "showPoints": "never",
+            "pointSize": 4
+          },
+          "unit": "percent",
+          "min": 0,
+          "max": 100
         },
         "overrides": []
       },
-      "gridPos": {
-        "x": 0,
-        "y": 26,
-        "w": 12,
-        "h": 8
+      "options": {
+        "legend": {
+          "showLegend": false
+        }
       },
       "targets": [
         {
@@ -319,19 +403,23 @@
             "type": "influxdb",
             "uid": "discdb"
           },
-          "rawQuery": true,
-          "alias": "Ground thickness \u00b7 mm",
-          "query": "SELECT \"thickness\" FROM \"line\" WHERE $timeFilter"
+          "query": "from(bucket: \"factory\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"machine\" and r.line == \"A\" and r._field == \"quality\")\n  |> keep(columns: [\"_time\", \"_value\"])"
         }
       ]
     },
     {
       "id": 9,
-      "title": "Axial runout \u00b7 mm",
+      "title": "Blank mass · kg",
       "type": "timeseries",
       "datasource": {
         "type": "influxdb",
         "uid": "discdb"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 12,
+        "h": 7
       },
       "fieldConfig": {
         "defaults": {
@@ -339,15 +427,23 @@
             "mode": "fixed",
             "fixedColor": "blue"
           },
-          "decimals": 3
+          "decimals": 3,
+          "displayName": "Blank mass · kg",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "showPoints": "always",
+            "pointSize": 4
+          },
+          "min": 6.7,
+          "max": 7.4
         },
         "overrides": []
       },
-      "gridPos": {
-        "x": 12,
-        "y": 26,
-        "w": 12,
-        "h": 8
+      "options": {
+        "legend": {
+          "showLegend": false
+        }
       },
       "targets": [
         {
@@ -356,9 +452,154 @@
             "type": "influxdb",
             "uid": "discdb"
           },
-          "rawQuery": true,
-          "alias": "Axial runout \u00b7 mm",
-          "query": "SELECT \"runout\" FROM \"line\" WHERE $timeFilter"
+          "query": "from(bucket: \"factory\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"inspection\" and r.line == \"A\" and r._field == \"blank_mass\")\n  |> keep(columns: [\"_time\", \"_value\"])"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "title": "Outer diameter · mm",
+      "type": "timeseries",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "discdb"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 16,
+        "w": 12,
+        "h": 7
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "decimals": 3,
+          "displayName": "Outer diameter · mm",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "showPoints": "always",
+            "pointSize": 4
+          },
+          "min": 299.7,
+          "max": 300.4
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "discdb"
+          },
+          "query": "from(bucket: \"factory\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"inspection\" and r.line == \"A\" and r._field == \"diameter\")\n  |> keep(columns: [\"_time\", \"_value\"])"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "title": "Ground thickness · mm",
+      "type": "timeseries",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "discdb"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 23,
+        "w": 12,
+        "h": 7
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "decimals": 3,
+          "displayName": "Ground thickness · mm",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "showPoints": "always",
+            "pointSize": 4
+          },
+          "min": 24.85,
+          "max": 25.2
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "discdb"
+          },
+          "query": "from(bucket: \"factory\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"inspection\" and r.line == \"A\" and r._field == \"thickness\")\n  |> keep(columns: [\"_time\", \"_value\"])"
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "title": "Axial runout · mm",
+      "type": "timeseries",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "discdb"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 23,
+        "w": 12,
+        "h": 7
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "decimals": 3,
+          "displayName": "Axial runout · mm",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "showPoints": "always",
+            "pointSize": 4
+          },
+          "min": 0.0,
+          "max": 0.11
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "discdb"
+          },
+          "query": "from(bucket: \"factory\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"inspection\" and r.line == \"A\" and r._field == \"runout\")\n  |> keep(columns: [\"_time\", \"_value\"])"
         }
       ]
     }

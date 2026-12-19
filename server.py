@@ -1,57 +1,42 @@
-"""Local HMI server. Run with Python 3.10+."""
+"""Local JSON API. Python owns production decisions, the HMI renders snapshots."""
 import json
 import os
 import threading
 import time
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.request import urlopen, Request
+
 from line import Line
+from producer import send
 
 ROOT = Path(__file__).parent / "web"
-URL = os.getenv("INFLUX_URL", "http://127.0.0.1:8086")
 machine = Line()
 lock = threading.Lock()
 status = "Connecting"
 
 
-def write_sample(s):
-    global status
-    try:
-        if status != "Connected":
-            with urlopen(URL+"/query", b"q=CREATE+DATABASE+discline", timeout=1) as r:
-                if "error" in json.load(r)["results"][0]:
-                    raise OSError("Database initialization failed")
-        state = ["Stopped", "Running", "Fault"].index(s["mode"])
-        fields = (f'temperature={s["temp"]},accepted={s["good"]}i,rejected={s["bad"]}i,'
-                  f'state={state}i,stage={s["stage"]+1}i')
-        data = "line " + fields
-        if s["history"]:
-            last = s["history"][0]
-            data += f',last_id={last["id"]}i,last_reason="{last["reason"]}"'
-            data += "," + ",".join(f"{key}={value}" for key,value in zip(("blank_mass","diameter","thickness","runout"),last["values"]))
-        with urlopen(Request(URL+"/write?db=discline", data.encode()), timeout=1):
-            status = "Connected"
-    except (OSError, ValueError, KeyError, IndexError):
-        status = "Offline"
-
-
 def run():
+    global status
     while True:
         start = time.monotonic()
         with lock:
+            previous = len(machine.history)
             machine.tick()
+            completed = len(machine.history) > previous
             state = machine.snapshot()
-        write_sample(state)
-        time.sleep(max(.1, 1-(time.monotonic()-start)))
+        status = send(state, completed)
+        time.sleep(max(0.05, 1 - (time.monotonic() - start)))
 
 
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(ROOT), **kwargs)
 
-    def state(self, code=200, error=""):
-        payload = json.dumps(dict(machine.snapshot(), db=status, error=error)).encode()
+    def state(self, code=200, error="", export=False):
+        data = dict(machine.snapshot(), db=status, error=error)
+        if export:
+            data["history"] = machine.history
+        payload = json.dumps(data).encode()
         self.send_response(code)
         self.send_header("Content-Type", "application/json")
         self.send_header("Cache-Control", "no-store")
@@ -60,9 +45,9 @@ class Handler(SimpleHTTPRequestHandler):
         self.wfile.write(payload)
 
     def do_GET(self):
-        if self.path == "/api/state":
+        if self.path in ("/api/state", "/api/order"):
             with lock:
-                self.state()
+                self.state(export=self.path == "/api/order")
         else:
             super().do_GET()
 
@@ -71,7 +56,13 @@ class Handler(SimpleHTTPRequestHandler):
             return self.send_error(403)
         with lock:
             try:
-                machine.command(self.path[5:])
+                size = int(self.headers.get("Content-Length", "0"))
+                if not 0 <= size <= 128:
+                    raise ValueError("Invalid request size")
+                body = json.loads(self.rfile.read(size)) if size else {}
+                if not isinstance(body, dict):
+                    raise ValueError("Expected a JSON object")
+                machine.command(self.path[5:], body.get("target"))
                 self.state()
             except ValueError as exc:
                 self.state(409, str(exc))

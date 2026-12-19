@@ -5,8 +5,11 @@ datasources:
     uid: discdb
     access: proxy
     url: $INFLUX_URL
-    database: discline
     isDefault: true
     jsonData:
-      dbName: discline
+      version: Flux
+      organization: lecture
+      defaultBucket: factory
       timeInterval: 1s
+    secureJsonData:
+      token: $INFLUX_TOKEN

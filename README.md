@@ -1,46 +1,69 @@
-# DiscLine | Four-station brake disc simulation
+# DiscLine | Brake disc production
 
-One brake disc visits casting, CNC turning, face grinding and final inspection. Each completed part is counted once. All dimensions, limits, temperatures and failure probabilities are simulation assumptions.
+[Project website](https://kr1sh69.github.io/inkline/) · [Browser demo](https://kr1sh69.github.io/inkline/demo.html) · [Source ZIP](https://kr1sh69.github.io/inkline/source.zip)
 
-## Run on Windows
+DiscLine simulates a cast-iron brake disc from blank to final inspection. Choose a work order, introduce a defect or jam, and follow the serial numbers through four stations. All measurements, thresholds, times and probabilities are educational assumptions. Never use them to inspect real brakes.
 
-Extract the entire ZIP into a writable folder. Start Docker Desktop in Linux container mode. Double-click Start.cmd. Allow the initial image downloads. The browser opens the controls at http://localhost:8000 and Grafana at http://localhost:3000. No Python packages, VS Code extensions, cloud keys or manual dashboard imports are required. The tolerances are illustrative and must never be used to approve real brake discs. Stop.cmd shuts down the stack and keeps the InfluxDB volume.
+The public demo runs a portable JavaScript model in one tab. Refreshing clears it. For the Python backend, persistent InfluxDB measurements and Grafana, run the full project locally.
 
-On macOS/Linux, or in a terminal in this folder, use:
+## Start the full application
+
+Install Docker with Compose v2 and start the engine in Linux container mode. Extract the whole ZIP, or clone this repository. Open a terminal in the folder containing `compose.yaml`.
 
     docker compose up --build -d
-    docker compose ps
-    docker compose logs --tail 50
-    docker compose down
+    docker compose ps -a
 
-Open the same two URLs. If ports 8000 or 3000 are occupied, close the conflicting local service. A fresh database can take several seconds to connect. Grafana refreshes every five seconds. The panels display the latest session counts over the selected time window. A process restart resets the in-memory counters. InfluxDB history survives normal shutdown. Missing samples during outages are not replayed.
+1. Allow time for the first image downloads. The setup job should exit with code 0. InfluxDB, the HMI and Grafana stay running.
+2. Open [the operator HMI](http://localhost:8000) and [the Grafana dashboard](http://localhost:3000). Both ports are local. Grafana opens as a read-only viewer. No manual imports or passwords are needed.
+3. Select 5, 10 or 25 accepted discs and press **Start**. After five production ticks the first inspection appears. Panels for individual discs need a completed inspection.
+4. To finish, run `docker compose down`. Named volumes retain measurements and generated credentials. Export the active order before shutdown. The in-memory work order and serial counter restart with the Python process.
 
-## Two-minute demonstration
+Windows users can also run `Start.cmd` and `Stop.cmd` after opening Docker Desktop. If startup stalls, run `docker compose logs --tail 60`. Check for port conflicts on 8000 and 3000. If InfluxDB is offline the HMI flags it and retries on the next sample. Missed points are lost. Keep the database, configuration and key volumes together.
 
-1. Start the line. In normal operation a disc completes every four ticks. Check the log and observe station changes on Grafana.
-2. Select Inject defect while running. The next measurement exceeds the upper bound. After final inspection inspect its reason and the rejected count. Production continues.
-3. Press Stop. Check that the part stays in place. Start resumes that part.
-4. Simulate jam. The fault latches and Start is blocked. Reset discards only the unfinished part and clears the jam. Start again.
-5. Check spindle temperature, accepted and rejected totals, machine state and station in Grafana. A brief fault may pass between refreshes.
+## Operate and inspect
 
-## Alternative runs
+- **Stop** pauses transport without emptying stations. **Start** resumes the same order.
+- **Inject defect** raises the next available measurement above its limit. A red station marks a failed check. The disc continues to final inspection, where it counts once even if multiple checks failed.
+- **Transfer jam** blocks production. **Reset** clears the jam and discards unfinished work. The line waits for Start. Discarded serials are recorded separately. Completed counts and station statistics remain. Reset also clears work if pressed during normal operation.
+- Filter the last ten inspections by result. Three or more rejects in this window cause a quality warning. **Export JSON** includes the entire current order and the list of discarded serials. After completion select a target and press **New order** to clear order totals.
+- The nominal probability of a failed measurement is 4% per station. The simulation samples independently. A passing value is uniform within its limits, rounded to three decimal places. A failed value is one quarter of the range above the upper limit.
 
-Open docs/index.html directly for the browser-only version. It runs its own JavaScript simulation. The two illustrations are captures of the actual local services. The hosted version includes a source archive. For a Python-only run use python server.py with Python 3.10+ and visit http://localhost:8000. Without InfluxDB the HMI says Offline and keeps running. Use Compose for the graded database and dashboard.
+| Station | Check | Inclusive range | Ticks |
+| --- | --- | --- | --- |
+| Casting | Blank mass | 6.8–7.2 kg | 1 |
+| CNC turning | Outer diameter | 299.8–300.2 mm | 2 |
+| Face grinding | Thickness | 24.9–25.1 mm | 1 |
+| Final inspection | Axial runout | 0–0.08 mm | 1 |
 
-## Verification
+A two-slot first-in, first-out buffer holds castings before CNC. Each tick processes downstream stations first. Casting stops when the queue is full or accepted plus unfinished discs reach the target. Each rejection frees one slot for a replacement.
 
+## Reproduce the experiment
+
+Python 3.12 and the standard library are sufficient for the model and unit tests.
+
+    python line.py --seed 42 --target 5 --rate 0
+    python line.py --seed 42 --target 5 --rate 0.04
     python -m unittest discover -s tests -v
-    docker compose config -q
-    python tests/integration.py
 
-The last command requires a fresh running stack and changes its state. It injects a defect, stops the line and reads the count through Grafana. The workflow in .github/workflows/test.yml repeats these checks on push and pull request. CI requires GitHub Actions to be enabled.
+| Seed 42 | Inspected | Accepted | Rejected | Ticks | Yield | Order OEE |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0% | 5 | 5 | 0 | 13 | 100% | 76.9% |
+| 4% | 7 | 5 | 2 | 17 | 71.4% | 58.8% |
 
-## Version control
+At 4%, discs 1 and 2 fail with 0.10 mm runout. With a fixed seed the measurements repeat, while timestamps reflect the current run. Try `--rate 1 --max-ticks 25` to see the run terminate with an error when the target is impossible. The command-line snapshot shows at most ten recent inspections.
 
-Clone the public repository for Git history. The website download contains a runnable source snapshot. Repository: https://github.com/Kr1sh69/inkline (existing URL retained for continuity). Never commit your report, credentials or student ID. GitHub Pages can serve the docs/ folder of the main branch. Only source and demo assets belong in the repository. GitHub Pages runs the browser demo; run the local stack for Python, InfluxDB and Grafana.
+Order OEE is a teaching approximation. Availability is running ticks divided by elapsed ticks between first start and completion, including pauses and faults. Performance is two ideal ticks times inspected count divided by running ticks. Quality is accepted divided by inspected. OEE multiplies these three ratios before rounding. Undefined ratios display zero. A short fault-free order still loses time filling the line.
 
-## Architecture and limits
+On a **fresh, idle test stack only**, `python tests/integration.py` starts a ten-disc order, forces a defect and a jam, resets the line and checks actual results from all 12 Grafana panels. GitHub Actions runs this check on an isolated Compose stack on each push.
 
-line.py holds the state machine. server.py serializes edits under a lock, serves only web/ and writes to the InfluxDB v1 API. monitoring/ provisions Grafana. Keep the ports on loopback. This is a local classroom demonstration using a legacy database API, without production authentication, redundancy or safety controls. Do not connect it to hardware. The real HMI and the standalone demo are separate sessions.
+## Implementation and course connections
 
-AI assistance was used to generate and test this project. The private report contains the disclosure and selected outputs.
+The [production-line lesson](https://advancedprogrammingsrh.github.io/production-line.html) and [class example](https://github.com/AdvancedProgrammingSRH/BallPenProductionLine) inspired the station contract, serialised workpieces, bounded buffer and separate visualisation. Here the same disc accumulates four measurements. No assembly of separate components is required.
+
+- `stations.py` defines dataclasses, an abstract station, measuring stations, final inspection and a quality enum. `line.py` owns the state machine, deque, clock and work orders.
+- `server.py` advances the simulation about once per second and protects commands and snapshots with a lock. GET `/api/state` returns the display snapshot and GET `/api/order` includes the full history. POST to `/api/start`, `/api/stop`, `/api/reset`, `/api/jam`, `/api/reject` or `/api/new` with the header `X-DiscLine: control`. Start and new accept a JSON target from 1 to 1000.
+- `web/` renders the Python snapshot. `docs/` hosts the portfolio, standalone simulator, recorded screenshots and downloadable project. Git tracks source and dashboard changes together. The ZIP omits its own copy.
+- `setup_db.py` provisions InfluxDB 2.7.11 and separate read and write tokens. `producer.py` writes line protocol to organization `lecture`, bucket `factory`. Each tick produces a machine sample. A completed disc adds one inspection event containing its serial, order, four values, result and reasons.
+- `monitoring/` provisions Grafana 11.6.0 with Flux queries. The state history uses three E10-inspired categories. Running is productive, stopped and complete are standby, and a jam is unscheduled downtime. Temperature approaches 38 °C in operation and 22 °C otherwise, closing 12% of the gap each tick.
+
+This is a local teaching system. A real line would need validated sensors, independent safety controls, authenticated operators and durable order recovery. ChatGPT assisted with design, code, tests, documentation and debugging.

@@ -1,13 +1,14 @@
-"""Run only on a fresh, isolated test stack. Starts a cycle and injects a defect."""
+"""Run on an isolated fresh stack. Test actual Flux reads through Grafana."""
 import json
 import time
 from urllib.request import Request, urlopen
 
 
-def get(path, act=False):
-    req = Request("http://127.0.0.1:"+path, data=b"" if act else None,
-                  headers={"X-DiscLine": "control"})
-    with urlopen(req, timeout=3) as response:
+def get(path, act=False, payload=None):
+    data = json.dumps(payload).encode() if payload is not None else (b"" if act else None)
+    req = Request("http://127.0.0.1:" + path, data=data,
+                  headers={"X-DiscLine": "control", "Content-Type": "application/json"})
+    with urlopen(req, timeout=5) as response:
         return json.load(response)
 
 
@@ -22,15 +23,39 @@ def wait_for(check):
     raise RuntimeError("Integration check timed out")
 
 
-wait_for(lambda: get("8000/api/state")["db"] == "Connected")
-get("8000/api/start", True)
+def read_panel(panel):
+    query = dict(panel["targets"][0], intervalMs=1000, maxDataPoints=300)
+    body = {"from": "now-5m", "to": "now", "queries": [query]}
+    result = get("3000/api/ds/query", payload=body)["results"]["A"]
+    assert not result.get("error"), result
+    values = result["frames"][0]["data"]["values"][1]
+    assert values, panel["title"]
+    return values
+
+
+def state():
+    return get("8000/api/state")
+
+
+wait_for(lambda: state()["db"] == "Connected")
+wait_for(lambda: len(get("3000/api/dashboards/uid/discline")["dashboard"]["panels"]) == 12)
+get("8000/api/start", payload={"target": 10})
 get("8000/api/reject", True)
-wait_for(lambda: get("8000/api/state")["bad"] > 0)
-get("8000/api/stop", True)
-wait_for(lambda: len(get("3000/api/dashboards/uid/discline")["dashboard"]["panels"]) == 9)
-url = "3000/api/datasources/proxy/uid/discdb/query?db=discline&q=SELECT%20last(rejected)%20FROM%20line"
-wait_for(lambda: get(url)["results"][0]["series"][0]["values"][0][1] > 0)
-for field in ("blank_mass","diameter","thickness","runout"):
-    metric = f"3000/api/datasources/proxy/uid/discdb/query?db=discline&q=SELECT%20last({field})%20FROM%20line"
-    wait_for(lambda: isinstance(get(metric)["results"][0]["series"][0]["values"][0][1], (int,float)))
-print("HMI, rejection, storage and all four quality queries passed")
+wait_for(lambda: state()["bad"] > 0)
+get("8000/api/jam", True)
+assert state()["e10"] == "Unscheduled Downtime"
+wait_for(lambda: state()["downtime"] >= 2)
+get("8000/api/reset", True)
+assert state()["bad"] >= 1 and state()["wip"] == 0
+time.sleep(1.2)  # Allow a post-reset standby sample to reach InfluxDB.
+panels = get("3000/api/dashboards/uid/discline")["dashboard"]["panels"]
+for panel in panels:
+    values = read_panel(panel)
+    if panel["type"] == "state-timeline":
+        assert {"Productive", "Unscheduled Downtime", "Standby"} <= set(values), values
+    else:
+        assert isinstance(values[-1], (int, float))
+    if panel["title"] == "Rejected":
+        assert values[-1] > 0
+    print(panel["title"], "OK")
+print("HMI, fault recovery, InfluxDB 2 and 12 Grafana Flux queries passed")
