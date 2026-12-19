@@ -1,7 +1,0 @@
-# Show the Python application in GitHub's Languages panel. Keep the optional
-# browser interface, static Pages site and deployment helpers in the checkout.
-docs/** linguist-documentation
-web/** -linguist-detectable
-Start.cmd -linguist-detectable
-Stop.cmd -linguist-detectable
-Dockerfile -linguist-detectable

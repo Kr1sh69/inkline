@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 from enum import Enum
 from random import Random
 
-from stations import Disc, FinalInspection, LIMITS, MeasuringStation, Quality
+from src.stations import Disc, FinalInspection, LIMITS, MeasuringStation, Quality
 
 
 class Mode(str, Enum):
@@ -45,6 +45,7 @@ class Line:
         self.good = self.bad = self.elapsed = self.running = self.downtime = 0
         self.cancelled = []
         self.history = []
+        self.last_reject = None
         self.stations = [MeasuringStation(i) for i in range(3)] + [FinalInspection(3)]
         self.queue = deque()
         self.cnc = self.grind = self.inspect = None
@@ -100,6 +101,8 @@ class Line:
             "result": disc.quality.value, "reason": " / ".join(disc.reasons),
             "time": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         })
+        if disc.quality == Quality.REJECTED:
+            self.last_reject = {"id": disc.serial, "reason": self.history[-1]["reason"]}
 
     def tick(self):
         heating = self.mode == Mode.RUNNING
@@ -159,7 +162,7 @@ class Line:
             "activity": [a.copy() if a else None for a in self.activity],
             "stations": [dict(asdict(s.limit), processed=s.processed,
                               failures=s.failures) for s in self.stations],
-            "history": recent,
+            "history": recent, "last_reject": self.last_reject,
         }
 
     def run(self, max_ticks=10000):

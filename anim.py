@@ -2,7 +2,7 @@
 from math import cos, sin, tau
 from pathlib import Path
 
-from line import Line
+from src.line import Line
 from prod import run_frames
 
 # X coordinates on the conveyor. The two queue slots fill from the right.

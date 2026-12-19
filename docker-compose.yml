@@ -8,25 +8,34 @@ services:
       - metrics2:/var/lib/influxdb2
       - config2:/etc/influxdb2
   setup:
-    build: .
+    image: python:3.12-slim
+    working_dir: /app
     user: "0:0"
-    command: ["python", "setup_db.py"]
+    command: ["python", "-B", "-m", "src.setup_db"]
     depends_on: [influxdb]
     environment:
       INFLUX_URL: http://influxdb:8086
     volumes:
+      - ./src:/app/src:ro
       - admin:/keys
       - reader:/keys/read
       - writer:/keys/write
   hmi:
-    build: .
+    user: "10001:10001"
+    command: ["python", "-B", "-u", "-m", "src.server"]
+    image: python:3.12-slim
+    working_dir: /app
     environment:
       INFLUX_URL: http://influxdb:8086
+      BIND: 0.0.0.0
     depends_on:
       setup:
         condition: service_completed_successfully
     ports: ["127.0.0.1:8000:8000"]
-    volumes: ["writer:/write:ro"]
+    volumes:
+      - ./src:/app/src:ro
+      - ./docs:/app/docs:ro
+      - writer:/write:ro
   grafana:
     image: grafana/grafana:11.6.0
     environment:
@@ -45,7 +54,7 @@ services:
         condition: service_completed_successfully
     ports: ["127.0.0.1:3000:3000"]
     volumes:
-      - ./monitoring:/etc/grafana/provisioning:ro
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
       - reader:/read:ro
 volumes:
   metrics2:

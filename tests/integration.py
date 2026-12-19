@@ -59,3 +59,22 @@ for panel in panels:
         assert values[-1] > 0
     print(panel["title"], "OK")
 print("HMI, fault recovery, InfluxDB 2 and 12 Grafana Flux queries passed")
+
+# These commands may occur between production ticks. Each must still have a row.
+def operator_field(field):
+    target = dict(panels[0]["targets"][0])
+    target["query"] = (
+        'from(bucket: "factory") |> range(start: -5m) '
+        '|> filter(fn: (r) => r._measurement == "operator" and r.line == "A" '
+        f'and r._field == "{field}") '
+        '|> keep(columns: ["_time", "_value"]) |> sort(columns: ["_time"])'
+    )
+    return read_panel({"targets": [target]})
+
+
+wait_for(lambda: operator_field("action")[-4:] == ["start", "reject", "jam", "reset"])
+assert operator_field("mode")[-4:] == ["Running", "Running", "Fault", "Stopped"]
+assert "jam" in operator_field("reason")[-2].lower()
+assert state()["last_reject"]["reason"]
+assert state()["writes"] > 0
+print("Operator events, fault cause, batch counts and latest rejection passed")

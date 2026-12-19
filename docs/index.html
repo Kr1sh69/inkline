@@ -63,17 +63,18 @@ footer{padding:20px 0;border-top:1px solid var(--line)}
 <p>Try <code>--rate 0</code> instead. The same target takes 13 ticks with no rejects. Interactive runs use fresh random samples.</p></div></section>
 <section class="two" id="python"><div><small>04 &nbsp; / &nbsp; PYTHON DESKTOP</small><h2>Operate the line in Python</h2>
 <p>Open the extracted project with Python 3.12 and Tkinter installed. Run the desktop panel, select a target and press <b>Start</b>. Click an inspection to see why the disc passed or failed.</p>
-<pre>python hmi.py</pre>
-<p>To control the monitored line below, use <code>python hmi.py --connect</code> after starting Docker.</p>
+<pre>python simulation.py</pre>
+<p>For live monitoring, start Docker Desktop and run <code>python simulation.py --monitor</code>. The desktop panel shows how many batches InfluxDB confirmed and how many failed.</p>
 </div><div><a class="textlink" href="brake_disc_production_line.gif">Watch the Python replay →</a>
 <p>The replay follows all seven discs in the seed-42 experiment. The first two take the red path after final inspection. The next five reach the accepted tray.</p>
 <pre>python -m pip install -r requirements.txt
 python anim.py</pre>
-<p class="sub">Matplotlib and Pillow save a GIF using the same measurements as the console run.</p></div></section>
-<section class="two" id="run"><div><small>05 &nbsp; / &nbsp; MONITORING</small><h2>Run the full production line</h2>
-<p>Extract the <a class="textlink" href="source.zip" download>source ZIP</a>, start Docker with Compose v2 and open a terminal in the folder containing <code>compose.yaml</code>.</p>
+<p class="sub">Matplotlib and Pillow save a GIF using the same measurements as the console run.</p>
+<p><a class="textlink" href="https://github.com/Kr1sh69/inkline/tree/main/evidence">See the desktop fault and recovery tests →</a></p></div></section>
+<section class="two" id="run"><div><small>05 &nbsp; / &nbsp; MONITORING</small><h2>Monitor production in the browser</h2>
+<p>Extract the <a class="textlink" href="source.zip" download>source ZIP</a>, start Docker with Compose v2 and open a terminal in the folder containing <code>docker-compose.yml</code>.</p>
 <pre>docker compose up --build -d</pre>
-<p>Open <b>localhost:8000</b> to start an order and <b>localhost:3000</b> to inspect the 12 Grafana panels. The dashboard reads machine samples and individual inspections from InfluxDB.</p>
+<p>Open <b>localhost:8000</b> to start an order and <b>localhost:3000</b> to inspect the 12 Grafana panels. The dashboard reads machine samples and individual inspections from InfluxDB. Each operator command also has its own timestamp, so a quick stop and restart both appear in the event log.</p>
 <p>Use <code>docker compose down</code> to stop the services. See the <a class="textlink" href="https://github.com/Kr1sh69/inkline#readme">README</a> for tests, assumptions and troubleshooting.</p></div>
 <div><a href="dashboard.png"><img loading="lazy" src="dashboard.png" alt="Recorded Grafana dashboard with state history, counters, spindle temperature and inspection readings"></a>
 <p class="sub">Recorded local run. Select the image to inspect the full dashboard.</p></div></section>

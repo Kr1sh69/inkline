@@ -2,7 +2,7 @@
 import argparse
 from dataclasses import dataclass
 
-from line import Line, Mode
+from src.line import Line, Mode
 
 
 @dataclass

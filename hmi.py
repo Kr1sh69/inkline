@@ -7,7 +7,8 @@ from tkinter import filedialog, ttk
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
-from line import Line
+from src.config import API
+from src.line import Line
 
 INK, GREEN, RED, PAPER = "#142c3d", "#006e60", "#ac301d", "#eef3f6"
 ACTIONS = {"start": "Start", "stop": "Stop", "reject": "Inject defect",
@@ -17,7 +18,7 @@ ACTIONS = {"start": "Start", "stop": "Stop", "reject": "Inject defect",
 def api(action="state", target=None):
     """The server owns the clock in connected mode."""
     data = None if action in ("state", "order") else json.dumps({"target": target}).encode()
-    request = Request("http://127.0.0.1:8000/api/" + action, data=data,
+    request = Request(API + action, data=data,
                       headers={"Content-Type": "application/json", "X-DiscLine": "control"})
     try:
         with urlopen(request, timeout=1) as response:
@@ -34,12 +35,27 @@ class Desktop:
         self.line = None if connected else Line()
         self.state = {}
         root.title("DiscLine | Brake disc production")
-        root.minsize(975, 605)
+        root.minsize(1000, 685)
         root.configure(background=PAPER)
         root.option_add("*Font", "TkDefaultFont 10")
+        theme = ttk.Style(root)
+        theme.theme_use("clam")
+        theme.configure("TButton", font=("Helvetica", 10, "bold"), padding=(9, 7),
+                        width=0, background="#ffffff", foreground=INK, borderwidth=1)
+        theme.map("TButton", foreground=[("disabled", "#81929c")],
+                  background=[("disabled", "#e7edf1"), ("active", "#c5e8e3")])
+        theme.configure("Treeview", rowheight=23, background="white", fieldbackground="white",
+                        foreground=INK, borderwidth=0)
+        theme.configure("Treeview.Heading", foreground=INK, background="#dce6ec",
+                        font=("Helvetica", 10, "bold"), padding=5, relief="flat")
+        theme.map("Treeview", background=[("selected", "#d9eff0")],
+                  foreground=[("selected", INK)])
         self.header = tk.Label(root, bg=INK, fg="white", anchor="w", padx=20, pady=14,
                                font=("Helvetica", 15, "bold"), text="DiscLine")
         self.header.pack(fill="x")
+        self.banner = tk.Label(root, anchor="w", padx=20, pady=7,
+                               font=("Helvetica", 11, "bold"), fg="white")
+        self.banner.pack(fill="x")
         body = tk.Frame(root, bg=PAPER)
         body.pack(fill="both", expand=True, padx=18, pady=12)
         controls = tk.Frame(body, bg=PAPER)
@@ -55,7 +71,7 @@ class Desktop:
             self.buttons[key] = button
         self.save = ttk.Button(controls, text="Export JSON", command=self.export)
         self.save.pack(side="right")
-        self.notice = tk.Label(body, anchor="w", bg=PAPER, fg=INK, pady=9)
+        self.notice = tk.Label(body, anchor="w", bg=PAPER, fg=INK, pady=9, wraplength=950)
         self.notice.pack(fill="x")
         grid = tk.Frame(body, bg=PAPER)
         grid.pack(fill="x")
@@ -91,6 +107,8 @@ class Desktop:
         self.detail = tk.Label(body, bg=PAPER, anchor="w", justify="left",
                                height=3, wraplength=910, fg=INK)
         self.detail.pack(fill="x")
+        self.database = tk.Label(root, anchor="w", bg=INK, fg="white", padx=20, pady=9)
+        self.database.pack(side="bottom", fill="x")
         self.refresh()
         self.root.after(1000, self.clock)
 
@@ -110,7 +128,8 @@ class Desktop:
             else:
                 state = api(action, target)
         except (OSError, ValueError) as error:
-            self.header.config(text="DiscLine   /   Server unavailable")
+            self.banner.config(text="Server unavailable   /   Last known readings", bg=RED)
+            self.database.config(text="Telemetry unavailable")
             self.notice.config(fg=RED, text=f"Check the local Docker services. Retrying.  {error}")
             for button in [*self.buttons.values(), self.save]:
                 button.config(state="disabled")
@@ -128,10 +147,21 @@ class Desktop:
         self.target.config(state="readonly" if editable else "disabled")
         if not editable or previous.get("order") != state["order"]:
             self.target.set(str(state["target"]))
-        source = "Standalone" if self.line else "InfluxDB " + state["db"]
-        self.header.config(text=f"DiscLine     /     Order {state['order']:03}     /     {mode}"
-                           f"     ·     {state['e10']}     /     {source}")
+        self.header.config(text=f"DiscLine     /     Brake disc production       •       Order {state['order']:03}")
+        color = {"Running": GREEN, "Stopped": "#785314", "Complete": GREEN, "Fault": RED}
+        self.banner.config(bg=color[mode], text=f"{mode.upper()}      /      {state['e10']}")
+        if self.line:
+            self.database.config(text="Standalone Python simulation     /     No database writes", bg=INK)
+        else:
+            db = state["db"]
+            self.database.config(
+                text=f"InfluxDB   {db}      |      Confirmed batches   {state['writes']}"
+                     f"      |      Failed writes   {state['failed_writes']}"
+                     f"      |      Discarded on reset   {len(state['cancelled'])}",
+                bg=RED if db == "Offline" else INK)
         alerts = [state.get("error"), state["fault"]]
+        if done:
+            alerts.append("Target reached. Export this order before starting the next one.")
         if state["alarm"]:
             alerts.append("Quality warning. At least three recent rejects.")
         if state["force"]:
@@ -140,7 +170,8 @@ class Desktop:
         info = (f"CNC queue   {queue}      |      In process   {state['wip']}      |      "
                 f"Spindle   {state['temp']:.1f} °C      |      Jam time   {state['downtime']} s")
         message = "   ".join(filter(None, alerts))
-        self.notice.config(text=message or info, fg=RED if message else INK)
+        warning = state.get("error") or state["fault"] or state["alarm"]
+        self.notice.config(text=message or info, fg=RED if warning else INK)
         for i, card in enumerate(self.cards):
             station, part = state["stations"][i], state["activity"][i]
             reading = "—"
@@ -175,7 +206,10 @@ class Desktop:
         for part in self.state.get("history", []):
             if str(part["id"]) in selected:
                 reason = part["reason"] or "All four measurements within limits."
-                self.detail.config(text=f"D{part['id']:03}   {reason}", fg=RED if part["reason"] else GREEN)
+                last = self.state.get("last_reject")
+                if not part["reason"] and last:
+                    reason += f"\nLast rejection    D{last['id']:03}    {last['reason']}"
+                self.detail.config(text=f"D{part['id']:03}   {reason}", fg=RED if part["reason"] else INK)
                 return
         self.detail.config(text="No matching inspections.", fg=INK)
 
@@ -190,10 +224,14 @@ class Desktop:
                 self.detail.config(text=f"Export failed. {error}", fg=RED)
 
 
+def launch(connected=False):
+    window = tk.Tk()
+    Desktop(window, connected)
+    window.mainloop()
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--connect", action="store_true", help="use the service on localhost:8000")
     args = parser.parse_args()
-    window = tk.Tk()
-    Desktop(window, args.connect)
-    window.mainloop()
+    launch(connected=args.connect)

@@ -70,7 +70,8 @@ function render(state) {
     ["Quality",state.quality],["OEE",state.oee]];
   el("kpis").innerHTML = kpis.map(([name,value]) =>
     '<div>' + name + '<strong>' + value.toFixed(1) + '%</strong></div>').join("");
-  el("db").textContent = demo ? "Browser simulation · No database" : "InfluxDB · " + state.db;
+  el("db").textContent = demo ? "Browser simulation · No database" :
+    "InfluxDB · " + state.db + " · " + state.writes + " batches · " + state.failed_writes + " failed";
   renderLog(state);
 }
 

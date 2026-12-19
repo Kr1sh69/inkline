@@ -1,9 +1,0 @@
-.git
-.github
-docs
-tests
-__pycache__
-*.zip
-*.pdf
-*.docx
-.env

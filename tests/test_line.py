@@ -1,9 +1,9 @@
 import json
 import unittest
 
-from line import CAPACITY, Line, Mode
-from producer import points
-from stations import Disc, FinalInspection, LIMITS, MeasuringStation, Quality
+from src.line import CAPACITY, Line, Mode
+from src.db_logger import points
+from src.stations import Disc, FinalInspection, LIMITS, MeasuringStation, Quality
 
 
 class ProductionTests(unittest.TestCase):

@@ -1,7 +1,7 @@
 """The console and animation must agree with the simulated line."""
 import unittest
 
-from line import Line
+from src.line import Line
 from prod import report, run_frames
 
 

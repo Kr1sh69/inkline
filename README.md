@@ -1,90 +1,77 @@
 # DiscLine | Brake disc production
 
-[Project website](https://kr1sh69.github.io/inkline/) · [Browser demo](https://kr1sh69.github.io/inkline/demo.html) · [Source ZIP](https://kr1sh69.github.io/inkline/source.zip)
+[Website](https://kr1sh69.github.io/inkline/) · [Browser demo](https://kr1sh69.github.io/inkline/demo.html) · [Test screenshots](evidence/) · [Source ZIP](https://kr1sh69.github.io/inkline/source.zip)
 
-DiscLine simulates a cast-iron brake disc from blank to final inspection. Choose a work order, introduce a defect or jam, and follow the serial numbers through four stations. All measurements, thresholds, times and probabilities are educational assumptions. Never use them to inspect real brakes.
+DiscLine follows each brake disc from casting to final inspection. The operator sets an order target, controls the line and can trace a rejection to a specific measurement. The model uses teaching values. They cannot establish whether a real brake disc is safe.
 
-## Run the Python project
+## Start the simulation
 
-Extract the [source ZIP](https://kr1sh69.github.io/inkline/source.zip) and open a terminal in the folder containing `prod.py`. With Python 3.12, run either command.
+Extract the ZIP or clone this repository. Open a terminal in the folder containing [simulation.py](simulation.py). With Python 3.12 and Tkinter installed, run the desktop application.
 
-    python prod.py --trace
-    python hmi.py
+    python simulation.py
 
-[`prod.py`](prod.py) prints a tick-by-tick trace and the measurements behind each decision. [`hmi.py`](hmi.py) opens a desktop panel using Tkinter. Check Tk support with `python -m tkinter`. On Debian or Ubuntu install `python3-tk` if needed. Standalone mode runs without Docker or a database. Choose a target, press **Start**, then **Inject defect**. Select the rejected row to see the failed measurement.
+Choose **5 good discs**, press **Start**, then **Inject defect**. The first disc reaches inspection after five production ticks. Select a rejected row to compare the measured value with the allowed range. This standalone mode needs no database. Check Tk support with `python -m tkinter`.
 
-![A Python replay of the five-disc order with two runout failures](docs/brake_disc_production_line.gif)
+![Python operator panel showing the active order, four stations and inspection log](evidence/01-running.png)
 
-To regenerate the replay, run the following in a Python environment. [`anim.py`](anim.py) uses Matplotlib and Pillow to render the same seed-42 simulation as `prod.py`. It saves `brake_disc_production_line.gif` in the current folder.
+## Production stages
 
-    python -m pip install -r requirements.txt
-    python anim.py
+| Station | Measurement | Inclusive range | Ticks |
+| --- | --- | --- | ---: |
+| 1. Casting | Blank mass | 6.8–7.2 kg | 1 |
+| 2. CNC turning | Outer diameter | 299.8–300.2 mm | 2 |
+| 3. Face grinding | Thickness | 24.9–25.1 mm | 1 |
+| 4. Final inspection | Axial runout | 0–0.08 mm | 1 |
 
-The [public demo](https://kr1sh69.github.io/inkline/demo.html) runs a portable JavaScript model in one tab. Refreshing clears it. For persistent measurements and Grafana, follow the instructions below.
+A two-slot first-in, first-out queue feeds the lathe. The line processes downstream stations first, so a casting can never skip a station. Each serial keeps all four readings. Final inspection counts a disc once, even when several checks fail. A failed disc releases its place in the order for a replacement.
 
-## Start the full application
+**Stop** preserves the queue. **Start** resumes the order. **Transfer jam** blocks further production. **Reset** clears the jam and discards unfinished discs while retaining completed totals. Three rejects in the last ten inspections trigger a warning. **Export JSON** saves every finished disc and the discarded serials. After completion, choose a target and press **New order**.
 
-Install Docker with Compose v2 and start the engine in Linux container mode. Extract the whole ZIP, or clone this repository. Open a terminal in the folder containing `compose.yaml`.
+## Monitored operation
 
-    docker compose up --build -d
-    docker compose ps -a
+Start Docker Desktop or a Docker engine with Compose v2 and Linux containers. Run the following in the project folder to launch the monitored desktop and Grafana.
 
-1. Allow time for the first image downloads. The setup job should exit with code 0. InfluxDB, the HMI and Grafana stay running.
-2. Open [the operator HMI](http://localhost:8000) and [the Grafana dashboard](http://localhost:3000). Or run `python hmi.py --connect` on your computer to control the same Python service from Tkinter. Both ports are local. Grafana opens as a read-only viewer. No manual imports or passwords are needed.
-3. Select 5, 10 or 25 accepted discs and press **Start**. After five production ticks the first inspection appears. Panels for individual discs need a completed inspection.
-4. To finish, run `docker compose down`. Named volumes retain measurements and generated credentials. Export the active order before shutdown. The in-memory work order and serial counter restart with the Python process.
+    python simulation.py --monitor
 
-Windows users can also run `Start.cmd` and `Stop.cmd` after opening Docker Desktop. If startup stalls, run `docker compose logs --tail 60`. Check for port conflicts on 8000 and 3000. If InfluxDB is offline the HMI flags it and retries on the next sample. Missed points are lost. Keep the database, configuration and key volumes together.
+To start the services manually, run `docker compose up --build -d`. Open the [browser panel](http://127.0.0.1:8000) or use `python hmi.py --connect` for the same order in Tkinter. The [Grafana dashboard](http://127.0.0.1:3000) opens read-only. Check `docker compose ps -a` if startup stalls. The setup job should exit with code 0. Check ports 8000 and 3000 and inspect `docker compose logs` for any errors.
 
-## Operate and inspect
+The Python service sends three measurements to the InfluxDB 2 bucket `factory` in the `lecture` organization.
 
-- **Stop** pauses transport without emptying stations. **Start** resumes the same order.
-- **Inject defect** raises the next available measurement above its limit. A red station marks a failed check. The disc continues to final inspection, where it counts once even if multiple checks failed.
-- **Transfer jam** blocks production. **Reset** clears the jam and discards unfinished work. The line waits for Start. Discarded serials are recorded separately. Completed counts and station statistics remain. Reset also clears work if pressed during normal operation.
-- Filter the last ten inspections by result. Three or more rejects in this window cause a quality warning. **Export JSON** includes the entire current order and the list of discarded serials. After completion select a target and press **New order** to clear order totals.
-- The nominal probability of a failed measurement is 4% per station. The simulation samples independently. A passing value is uniform within its limits, rounded to three decimal places. A failed value is one quarter of the range above the upper limit.
+| Measurement | When it is recorded | Example fields |
+| --- | --- | --- |
+| `machine` | Each one-second tick | Mode, E10 category, spindle temperature, queue and counts |
+| `inspection` | Once per finished disc | Serial, four readings, decision and reasons |
+| `operator` | Each accepted command, batched on the next tick | Timestamp, action, order, resulting mode and fault message |
 
-| Station | Check | Inclusive range | Ticks |
-| --- | --- | --- | --- |
-| Casting | Blank mass | 6.8–7.2 kg | 1 |
-| CNC turning | Outer diameter | 299.8–300.2 mm | 2 |
-| Face grinding | Thickness | 24.9–25.1 mm | 1 |
-| Final inspection | Axial runout | 0–0.08 mm | 1 |
+Grafana uses Flux to read 12 panels. Running is productive, stopped and complete are standby, and a jam is unscheduled downtime. The simulated spindle approaches 38 °C in operation and 22 °C otherwise, closing 12% of the difference per tick.
 
-A two-slot first-in, first-out buffer holds castings before CNC. Each tick processes downstream stations first. Casting stops when the queue is full or accepted plus unfinished discs reach the target. Each rejection frees one slot for a replacement.
+The desktop shows confirmed batches and failed writes. If a write fails, the line keeps operating and tries the next batch. Missed samples leave gaps. Export the order before running `python simulation.py --down` or `docker compose down`. The current queue and serial counter live in memory. Docker volumes retain measurements and generated credentials.
 
-## Reproduce the experiment
+## Reproducible experiment
 
-Python 3.12 and the standard library are sufficient for the model and unit tests.
+    python prod.py --seed 42 --target 5 --rate 0 --trace
+    python prod.py --seed 42 --target 5 --rate 0.04 --trace
 
-    python line.py --seed 42 --target 5 --rate 0
-    python line.py --seed 42 --target 5 --rate 0.04
-    python -m unittest discover -s tests -v
-
-| Seed 42 | Inspected | Accepted | Rejected | Ticks | Yield | Order OEE |
+| Failure probability per check | Inspected | Accepted | Rejected | Ticks | Yield | Order OEE |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | 0% | 5 | 5 | 0 | 13 | 100% | 76.9% |
 | 4% | 7 | 5 | 2 | 17 | 71.4% | 58.8% |
 
-At 4%, discs 1 and 2 fail with 0.10 mm runout. With a fixed seed the measurements repeat, while timestamps reflect the current run. Try `--rate 1 --max-ticks 25` to see the run terminate with an error when the target is impossible. The JSON snapshot from `line.py` shows at most ten recent inspections. Run `prod.py` with the same options to print all inspections.
+At 4%, discs D001 and D002 both have 0.10 mm runout, above the 0.08 mm limit. Each failure costs another lathe cycle. Interactive runs use fresh random samples. A failed reading is one quarter of the allowed range above its upper limit. A passing value is uniformly sampled within the limits and rounded to three decimal places.
 
-Order OEE is a teaching approximation. Availability is running ticks divided by elapsed ticks between first start and completion, including pauses and faults. Performance is two ideal ticks times inspected count divided by running ticks. Quality is accepted divided by inspected. OEE multiplies these three ratios before rounding. Undefined ratios display zero. A short fault-free order still loses time filling the line.
+Order OEE is a teaching approximation. Availability is running time divided by elapsed order time. Performance is two ideal ticks multiplied by inspections and divided by running time. Quality is accepted divided by inspected. The product of these three ratios gives OEE. Undefined ratios display zero.
 
-On a **fresh, idle test stack only**, `python tests/integration.py` starts a ten-disc order, forces a defect and a jam, resets the line and checks actual results from all 12 Grafana panels. GitHub Actions runs this check on an isolated Compose stack on each push.
+[Watch the Python replay](docs/brake_disc_production_line.gif). To generate it locally, install the optional animation dependencies with `python -m pip install -r requirements.txt`, then run `python anim.py`. For a JSON snapshot of the last ten inspections, use `python -m src.line --seed 42`.
 
-## Implementation and course connections
+## Code and verification
 
-The [production-line lesson](https://advancedprogrammingsrh.github.io/production-line.html) and [class example](https://github.com/AdvancedProgrammingSRH/BallPenProductionLine) inspired the station contract, serialised workpieces, bounded buffer and separate visualisation. Here the same disc accumulates four measurements. No assembly of separate components is required.
+- [simulation.py](simulation.py) launches the desktop and manages optional services. [hmi.py](hmi.py) implements the Tkinter controls.
+- [src/line.py](src/line.py) owns the clock, work orders and state changes. [src/stations.py](src/stations.py) defines the disc, checks and final decision.
+- [src/server.py](src/server.py) serves the local API. [src/db_logger.py](src/db_logger.py) records samples, inspections and operator actions. [src/setup_db.py](src/setup_db.py) provisions separate read and write tokens.
+- [docker-compose.yml](docker-compose.yml) starts the services. [grafana/provisioning](grafana/provisioning/) contains the dashboard and data source.
+- [docs/](docs/) contains the GitHub Pages website and an independent JavaScript demo. That demo stores no data after a refresh. The local browser panel uses the Python service.
+- [prod.py](prod.py) prints the measurements and [anim.py](anim.py) renders the same run using Matplotlib and Pillow.
 
-- `stations.py` defines dataclasses, an abstract station, measuring stations, final inspection and a quality enum. `line.py` owns the state machine, deque, clock and work orders.
-- `prod.py` captures the station and queue positions after each tick. `anim.py` interpolates the movement between these snapshots. `hmi.py` drives its own Line or polls the server once per second.
-- `server.py` advances the simulation about once per second and protects commands and snapshots with a lock. GET `/api/state` returns the display snapshot and GET `/api/order` includes the full history. POST to `/api/start`, `/api/stop`, `/api/reset`, `/api/jam`, `/api/reject` or `/api/new` with the header `X-DiscLine: control`. Start and new accept a JSON target from 1 to 1000.
-- `web/` renders the Python snapshot. `docs/` hosts the portfolio, standalone simulator, recorded screenshots and downloadable project. Git tracks source and dashboard changes together. The ZIP omits its own copy.
-- `setup_db.py` provisions InfluxDB 2.7.11 and separate read and write tokens. `producer.py` writes line protocol to organization `lecture`, bucket `factory`. Each tick produces a machine sample. A completed disc adds one inspection event containing its serial, order, four values, result and reasons.
-- `monitoring/` provisions Grafana 11.6.0 with Flux queries. The state history uses three E10-inspired categories. Running is productive, stopped and complete are standby, and a jam is unscheduled downtime. Temperature approaches 38 °C in operation and 22 °C otherwise, closing 12% of the gap each tick.
+Run `python -m unittest discover -s tests -v` for the model tests and `python tests/desktop.py` in a graphical session for the controls. On a **fresh, idle test stack only**, `python tests/integration.py` operates a ten-disc order and verifies fault recovery, operator actions and all 12 Grafana queries. GitHub Actions runs the unit and integration checks in isolation.
 
-This is a local teaching system. A real line would need validated sensors, independent safety controls, authenticated operators and durable order recovery. ChatGPT assisted with design, code, tests, documentation and debugging.
-
-### Repository languages
-
-The GitHub Languages panel counts the Python application and tests. The optional browser interface uses HTML, CSS and JavaScript. GitHub Pages serves the portfolio. The Windows launchers and Dockerfile handle setup. The path rules in `.gitattributes` exclude these supporting files from the percentage. All files remain available for inspection.
+The [course lesson](https://advancedprogrammingsrh.github.io/production-line.html) and [class example](https://github.com/AdvancedProgrammingSRH/BallPenProductionLine) informed the station model, queue and separate visualisation. ChatGPT assisted with design, code, tests, documentation and debugging.

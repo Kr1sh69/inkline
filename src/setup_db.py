@@ -1,17 +1,14 @@
 """One-time provisioning on the private Compose network. No fixed passwords."""
 import json
-import os
 import secrets
 import time
-from pathlib import Path
 from urllib.request import Request, urlopen
 
-URL = os.environ.get("INFLUX_URL", "http://127.0.0.1:8086")
-ROOT = Path(os.environ.get("KEY_DIR", "/keys"))
+from src.config import BUCKET, INFLUX_URL, KEY_DIR, ORG
 
 
 def api(path, body=None, token=None):
-    req = Request(URL + "/api/v2/" + path,
+    req = Request(INFLUX_URL + "/api/v2/" + path,
                   data=json.dumps(body).encode() if body else None,
                   headers={"Content-Type": "application/json"})
     if token:
@@ -30,17 +27,17 @@ def setup():
     else:
         raise RuntimeError("InfluxDB did not start")
 
-    admin_file = ROOT / "admin"
+    admin_file = KEY_DIR / "admin"
     if empty:
         admin_file.write_text(secrets.token_hex(40))
         admin_file.chmod(0o600)
         api("setup", {"username": "operator", "password": secrets.token_hex(20),
-                      "org": "lecture", "bucket": "factory",
+                      "org": ORG, "bucket": BUCKET,
                       "token": admin_file.read_text()})
     admin = admin_file.read_text()
-    bucket = api("buckets?name=factory", token=admin)["buckets"][0]
+    bucket = api(f"buckets?name={BUCKET}", token=admin)["buckets"][0]
     for action in ("read", "write"):
-        path = ROOT / action / "token"
+        path = KEY_DIR / action / "token"
         path.parent.mkdir(exist_ok=True)
         if path.exists() and path.read_text().strip() and not empty:
             continue
