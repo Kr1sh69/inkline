@@ -181,8 +181,8 @@ if __name__ == "__main__":
     parser.add_argument("--rate", type=float, default=0.04)
     parser.add_argument("--max-ticks", type=int, default=10000)
     args = parser.parse_args()
-    line = Line(args.seed, args.target, args.rate)
     try:
+        line = Line(args.seed, args.target, args.rate)
         report = line.run(args.max_ticks)
     except (ValueError, TimeoutError) as problem:
         parser.error(str(problem))
