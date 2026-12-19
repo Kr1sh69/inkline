@@ -67,3 +67,7 @@ The [production-line lesson](https://advancedprogrammingsrh.github.io/production
 - `monitoring/` provisions Grafana 11.6.0 with Flux queries. The state history uses three E10-inspired categories. Running is productive, stopped and complete are standby, and a jam is unscheduled downtime. Temperature approaches 38 °C in operation and 22 °C otherwise, closing 12% of the gap each tick.
 
 This is a local teaching system. A real line would need validated sensors, independent safety controls, authenticated operators and durable order recovery. ChatGPT assisted with design, code, tests, documentation and debugging.
+
+### Repository languages
+
+The GitHub Languages panel counts the Python application and tests. The optional browser interface uses HTML, CSS and JavaScript. GitHub Pages serves the portfolio. The Windows launchers and Dockerfile handle setup. The path rules in `.gitattributes` exclude these supporting files from the percentage. All files remain available for inspection.
